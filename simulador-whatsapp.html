@@ -1,0 +1,106 @@
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simulação WhatsApp - CLOTEX</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; background:#e9edef; font-family: system-ui, -apple-system, 'Segoe UI', Roboto; }
+.stage { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.phone { width:380px; height:780px; border-radius:36px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.25); background:#fff; display:flex; flex-direction:column; border:9px solid #111; }
+.notch { height:30px; display:flex; align-items:center; justify-content:center; background: linear-gradient(180deg,#075e54,#0a7a61); color:#fff; font-weight:700; font-size:13px; letter-spacing:0.06em; }
+.app-header { display:flex; align-items:center; gap:12px; padding:12px 14px; background:#075e54; color:#fff; }
+.app-header .logo { width:44px; height:44px; border-radius:10px; background:rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px; box-shadow: inset 0 -2px rgba(0,0,0,0.05);}
+.app-header .title { font-size:18px; font-weight:800; flex:1; }
+.search { padding:10px 12px; background:#0b8660; display:flex; gap:8px; align-items:center; }
+.search input { flex:1; padding:10px 12px; border-radius:999px; border:none; outline:none; background: rgba(255,255,255,0.07); color:#fff; font-weight:600; font-size:13px; }
+.search button { background: transparent; border:1px solid rgba(255,255,255,0.08); color:#fff; padding:8px 10px; border-radius:8px; cursor:pointer; font-weight:700; }
+.list { flex:1; background:#f6f7f8; overflow:auto; padding:10px; }
+.chat { display:flex; gap:12px; padding:12px; align-items:center; border-radius:12px; cursor:pointer; margin:8px 6px; background:#fff; box-shadow:0 1px 0 rgba(0,0,0,0.04); transition:0.12s; }
+.chat:hover { box-shadow:0 6px 16px rgba(0,0,0,0.06); }
+.avatar-wrapper { position: relative; width: 56px; height: 56px; flex-shrink:0; }
+.avatar { width:100%; height:100%; border-radius:50%; overflow:hidden; background:#ddd; border:2px solid #ddd; }
+.avatar.story { border: 3px solid #0b8b2a; }
+.avatar .img { position:absolute; inset:0; background-position:center; background-repeat:no-repeat; background-size:cover; border-radius:50%; transform:scale(1); filter:saturate(110%) contrast(105%); }
+.meta { flex:1; min-width:0; display:flex; flex-direction:column; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+.name { font-weight:800; color:#075e54; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.time { font-size:12px; color:#6b6f6b; font-weight:700; }
+.snippet { font-size:13px; color:#222; display:flex; align-items:center; gap:6px; }
+.badge { background:#0b8b2a; color:#fff; font-weight:800; font-size:12px; padding:3px 7px; border-radius:14px; margin-left:4px; white-space:nowrap; }
+.bottom { height:52px; display:flex; align-items:center; justify-content:center; background:#fff; border-top:1px solid #efefef; }
+@media (max-width:420px) { .phone { width: 92%; height: 92vh; } .avatar-wrapper { width:48px; height:48px; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" role="application" aria-label="Simulação WhatsApp">
+    <div class="notch">CLOTEX • MENSAGENS</div>
+    <header class="app-header">
+      <div class="logo">C</div>
+      <div class="title">WhatsApp</div>
+      <div style="width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">●</div>
+    </header>
+    <div class="search">
+      <input id="searchInput" placeholder="Pesquisar ou começar nova conversa"/>
+      <button id="newChatBtn">Novo</button>
+    </div>
+    <div class="list" id="chatList"></div>
+    <div class="bottom"><strong style="color:#0b3d19">CLOTEX</strong></div>
+  </div>
+</div>
+
+<script>
+// Lista ampliada de conversas
+const chats = [
+  { id:'c1', name:'Mariana', avatar:'https://picsum.photos/id/1011/200', time:'21:03', preview:'VENHA ME VER HOJE, CHEGO DO TRABALHO ÀS 21HS', unread:2, story:true },
+  { id:'c2', name:'Aline', avatar:'https://picsum.photos/id/1012/200', time:'20:11', preview:'ADOREI AQUELE DIA QUE SAÍMOS...', unread:1, story:false },
+  { id:'c3', name:'Bruna', avatar:'https://picsum.photos/id/1013/200', time:'19:50', preview:'NUNCA MAIS RECEBI UM BOM DIA, TO TRISTINHA', unread:0, story:true },
+  { id:'c4', name:'Camila', avatar:'https://picsum.photos/id/1014/200', time:'ontem', preview:'CARA, VOCÊ NÃO É CASADO, NÃO É?', unread:3, story:true },
+  { id:'c5', name:'Débora', avatar:'https://picsum.photos/id/1015/200', time:'14:22', preview:'QUE SAUDADES... VAMOS NOS VER AGORA?', unread:0, story:false },
+  { id:'c6', name:'Fabiana', avatar:'https://picsum.photos/id/1016/200', time:'13:05', preview:'HUM... AQUELE VÍDEO FOI DEMAIS', unread:1, story:false },
+  { id:'c7', name:'Gabriela', avatar:'https://picsum.photos/id/1017/200', time:'12:48', preview:'TO CHEGANDO EM 10 MIN, TE ESPERO', unread:0, story:true },
+  { id:'c8', name:'Isabela', avatar:'https://picsum.photos/id/1018/200', time:'11:30', preview:'ME LEMBRO AQUELE BEIJO, QUERO MAIS', unread:0, story:false },
+  { id:'c9', name:'Juliana', avatar:'https://picsum.photos/id/1019/200', time:'09:20', preview:'AQUELE DIA FOI INCRÍVEL', unread:0, story:true },
+  { id:'c10', name:'Karen', avatar:'https://picsum.photos/id/1020/200', time:'08:15', preview:'QUERO VOCÊ AQUI AGORA', unread:4, story:true },
+  { id:'c11', name:'Rafael', avatar:'https://picsum.photos/id/1021/200', time:'07:44', preview:'CARA, VOCÊ FICOU COM AQUELA MENINA?', unread:0, story:false },
+  { id:'c12', name:'João', avatar:'https://picsum.photos/id/1022/200', time:'ontem', preview:'MANO, VOCÊ É DEMAIS, SUMIU COM AQUELES DOIS', unread:0, story:false },
+  { id:'c13', name:'Lucas', avatar:'https://picsum.photos/id/1023/200', time:'06:15', preview:'VAMOS JOGAR HOJE?', unread:1, story:false },
+  { id:'c14', name:'Marcela', avatar:'https://picsum.photos/id/1024/200', time:'05:50', preview:'ADOREI AQUELE FILME QUE VIMOS', unread:0, story:true },
+  { id:'c15', name:'Renata', avatar:'https://picsum.photos/id/1025/200', time:'04:30', preview:'ME LEMBRO AQUELE DIA', unread:2, story:false },
+];
+
+function createAvatar(url, story){
+  const wrapper=document.createElement('div'); wrapper.className='avatar-wrapper';
+  const avatar=document.createElement('div'); avatar.className='avatar' + (story?' story':'');
+  const img=document.createElement('div'); img.className='img'; img.style.backgroundImage=`url(${url})`;
+  avatar.appendChild(img); wrapper.appendChild(avatar);
+  return wrapper;
+}
+
+function renderChats(filter=''){
+  const list=document.getElementById('chatList'); list.innerHTML='';
+  const norm=filter.trim().toLowerCase();
+  const filtered=chats.filter(c=>c.name.toLowerCase().includes(norm)||c.preview.toLowerCase().includes(norm));
+  filtered.forEach(c=>{
+    const chatEl=document.createElement('div'); chatEl.className='chat';
+    const avatarEl=createAvatar(c.avatar,c.story);
+    const meta=document.createElement('div'); meta.className='meta';
+    const row=document.createElement('div'); row.className='row';
+    const nameEl=document.createElement('div'); nameEl.className='name'; nameEl.textContent=c.name;
+    const timeEl=document.createElement('div'); timeEl.className='time'; timeEl.textContent=c.time;
+    row.appendChild(nameEl); row.appendChild(timeEl); meta.appendChild(row);
+    const snippet=document.createElement('div'); snippet.className='snippet'; snippet.textContent=c.preview;
+    if(c.unread>0){ const badge=document.createElement('div'); badge.className='badge'; badge.textContent=c.unread; snippet.appendChild(badge);}
+    meta.appendChild(snippet);
+    chatEl.appendChild(avatarEl); chatEl.appendChild(meta);
+    list.appendChild(chatEl);
+  });
+}
+
+renderChats();
+document.getElementById('searchInput').addEventListener('input',e=>renderChats(e.target.value));
+document.getElementById('newChatBtn').addEventListener('click',()=>alert('Novo chat (simulação)'));
+</script>
+</body>
+</html>
